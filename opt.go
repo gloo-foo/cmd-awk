@@ -1,41 +1,60 @@
 package command
 
+import (
+	"maps"
+
+	gloo "github.com/gloo-foo/framework"
+)
+
+// Option is one setting of [Awk].
+type Option = gloo.Option[Settings]
+
 type (
-	// AwkFieldSeparator is the -F flag: the input field separator.
+	// AwkFieldSeparator is what separates the fields of a line (-F).
+	//
+	//   - One space, the default: runs of spaces, tabs and newlines. They have no
+	//     effect at the start and at the end of a line.
+	//   - The empty text: nothing, so each character is a field.
+	//   - One other character: that character.
+	//   - A longer text: each longest match of this regular expression, in the
+	//     syntax of the regexp package. An empty match separates nothing.
 	AwkFieldSeparator string
-	// AwkOutputFieldSeparator sets OFS: the output field separator.
+	// AwkOutputFieldSeparator is what joins the values of [Context.Print] and the
+	// fields of a changed line (-v OFS=). The default is one space.
 	AwkOutputFieldSeparator string
 )
 
-// AwkVariable is the -v flag: a variable pre-set before the program runs.
+// AwkVariable is a variable that has its value before the program starts (-v).
 type AwkVariable struct {
 	Value any
 	Name  string
 }
 
-type flags struct {
+// Settings is what the options of one [Awk] call select.
+type Settings struct {
 	variables            map[string]any
 	fieldSeparator       AwkFieldSeparator
 	outputFieldSeparator AwkOutputFieldSeparator
 }
 
-// fold partitions opts: awk's own option values are folded into the flag set,
-// and every other argument is passed through unchanged for the framework's
-// positional classifier.
-func fold(opts []any) (flags, []any) {
-	f := flags{variables: map[string]any{}}
-	rest := make([]any, 0, len(opts))
-	for _, o := range opts {
-		switch v := o.(type) {
-		case AwkFieldSeparator:
-			f.fieldSeparator = v
-		case AwkOutputFieldSeparator:
-			f.outputFieldSeparator = v
-		case AwkVariable:
-			f.variables[v.Name] = v.Value
-		default:
-			rest = append(rest, o)
-		}
+// Configure returns the settings with v in effect.
+func (v AwkFieldSeparator) Configure(s Settings) Settings { s.fieldSeparator = v; return s }
+
+// Configure returns the settings with v in effect.
+func (v AwkOutputFieldSeparator) Configure(s Settings) Settings { s.outputFieldSeparator = v; return s }
+
+// Configure returns the settings with v in effect.
+func (v AwkVariable) Configure(s Settings) Settings {
+	s.variables = with(s.variables, v)
+	return s
+}
+
+// with returns a copy of variables that holds v.
+func with(variables map[string]any, v AwkVariable) map[string]any {
+	out := maps.Clone(variables)
+	if out == nil {
+		out = map[string]any{}
 	}
-	return f, rest
+	out[v.Name] = v.Value
+	return out
 }

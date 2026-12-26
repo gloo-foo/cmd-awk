@@ -1,8 +1,7 @@
-// Package alias provides unprefixed type aliases for awk command flags.
-// This allows users to import and use shorter names:
+// Package alias provides unprefixed names for awk command flags.
 //
-//	import "github.com/gloo-foo/cmd-awk/alias"
-//	awk.Awk(myProgram, alias.FieldSeparator(","))
+//	import awk "github.com/gloo-foo/cmd-awk/alias"
+//	awk.Awk(program, awk.FieldSeparator(","))
 package alias
 
 import (
@@ -11,16 +10,25 @@ import (
 	command "github.com/gloo-foo/cmd-awk"
 )
 
-// Awk re-exports the command constructor.
-func Awk(program command.Program, opts ...any) gloo.Command[[]byte, []byte] {
-	return command.Awk(program, opts...)
+// Option is one setting of [Awk].
+type Option = command.Option
+
+// Awk runs a program for each line; see the command package.
+func Awk(program Program, options ...Option) gloo.Command[[]byte, []byte] {
+	return command.Awk(program, options...)
 }
 
-// -F flag: field separator
-type FieldSeparator = command.AwkFieldSeparator
-
-// output field separator
-type OutputFieldSeparator = command.AwkOutputFieldSeparator
-
-// -v flag: variable
-type Variable = command.AwkVariable
+type (
+	// Program is an awk program.
+	Program = command.Program
+	// SimpleProgram is a program that outputs each line. Embed it.
+	SimpleProgram = command.SimpleProgram
+	// Context is what a program knows about the current line.
+	Context = command.Context
+	// FieldSeparator is the -F flag.
+	FieldSeparator = command.AwkFieldSeparator
+	// OutputFieldSeparator is the variable OFS.
+	OutputFieldSeparator = command.AwkOutputFieldSeparator
+	// Variable is the -v flag.
+	Variable = command.AwkVariable
+)
